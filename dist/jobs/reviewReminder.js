@@ -1,0 +1,33 @@
+"use strict";
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+const bullmq_1 = require("bullmq");
+const _1 = require(".");
+const hold = (s) => new Promise((res) => setTimeout(res, s * 1000));
+const reviewReminderWorker = new bullmq_1.Worker(_1.QueueMap.REVIEW_REMINIDER, (job) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        console.log(`Collecting Expiring Plans for ${job.name}`);
+        yield _1.planNotificationReminderQueue.add(`notify-${job.name}`, {
+            userID: job.data.userID,
+            plan: job.data.plan,
+            message: "Your Plan is about to expire. Please renew your plan.",
+            left: job.data.left,
+        });
+        return true;
+    }
+    catch (error) {
+        console.log(`Error while processing Notification Reminder`, job.name, error);
+    }
+}), {
+    autorun: false,
+    connection: _1.connection,
+});
+exports.default = reviewReminderWorker;
